@@ -461,26 +461,23 @@
             }
         })();
 
-        // ==================== 背景图自动扫描 (bg1~bg10) + 每次刷新随机 ====================
+        // ==================== 背景图自动扫描 (bg1~bg10) + 排除上次的随机 ====================
         (function() {
-            var maxBgCount = 10; // 最多检测 10 张图
+            var maxBgCount = 10;
             var validImgs = [];
             var checkedCount = 0;
 
-            // 预加载检测函数
             function checkImage(index) {
-                var imgPath = 'images/bg' + index + '.jpg'; // 默认检测 .jpg 格式
+                var imgPath = 'images/bg' + index + '.jpg';
                 var img = new Image();
                 
                 img.onload = function() {
-                    // 图片存在，加入可用列表
                     validImgs.push(imgPath);
                     checkedCount++;
                     if (checkedCount === maxBgCount) applyRandomBg();
                 };
                 
                 img.onerror = function() {
-                    // 图片不存在，直接跳过
                     checkedCount++;
                     if (checkedCount === maxBgCount) applyRandomBg();
                 };
@@ -488,18 +485,32 @@
                 img.src = imgPath;
             }
 
-            // 循环检测 bg1 到 bg10
             for (var i = 1; i <= maxBgCount; i++) {
                 checkImage(i);
             }
 
-            // 应用随机背景
             function applyRandomBg() {
-                if (validImgs.length === 0) return; // 如果一张图都没找到，就不动
+                if (validImgs.length === 0) return; 
                 
-                // 从检测到的有效图片里随机抽一张
-                var next = Math.floor(Math.random() * validImgs.length);
-                var finalImg = validImgs[next];
+                var lastImg = localStorage.getItem('lastBgImg');
+                var finalImg;
+                
+                // 如果只有 1 张图，直接显示
+                if (validImgs.length === 1) {
+                    finalImg = validImgs[0];
+                } else {
+                    // 如果有多张图，过滤掉上一次的图片
+                    var availableImgs = validImgs.filter(function(img) {
+                        return img !== lastImg;
+                    });
+                    
+                    // 从剩下的图片里随机抽一张
+                    var next = Math.floor(Math.random() * availableImgs.length);
+                    finalImg = availableImgs[next];
+                }
+                
+                // 把这次抽到的图存进浏览器记忆里
+                localStorage.setItem('lastBgImg', finalImg);
                 
                 document.body.style.backgroundImage = "url('" + finalImg + "')";
                 document.body.style.backgroundSize = 'cover';
